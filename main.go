@@ -11,11 +11,23 @@ import (
 )
 
 // 按非字母数字把文本切成词，统计频率（忽略大小写）
-func countWords(text string) map[string]int {
+// minCount 过滤掉出现次数低于它的词；wordLen>0 时只统计该长度的词
+func countWords(text string, minCount, wordLen int) map[string]int {
 	re := regexp.MustCompile(`[[:alnum:]]+`)
 	counts := map[string]int{}
 	for _, w := range re.FindAllString(text, -1) {
-		counts[strings.ToLower(w)]++
+		w = strings.ToLower(w)
+		if wordLen > 0 && len(w) != wordLen {
+			continue
+		}
+		counts[w]++
+	}
+	if minCount > 1 {
+		for k, c := range counts {
+			if c < minCount {
+				delete(counts, k)
+			}
+		}
 	}
 	return counts
 }
@@ -51,6 +63,9 @@ func sorted(counts map[string]int) []struct {
 
 func main() {
 	top := flag.Int("n", 10, "只显示前 N 个（0 表示全部）")
+	minCount := flag.Int("min", 1, "只显示出现次数不少于这个数的词")
+	wordLen := flag.Int("len", 0, "只统计指定长度的词（0 表示不限制）")
+	csv := flag.Bool("csv", false, "用 词,次数 的 CSV 格式输出")
 	flag.Parse()
 
 	var b strings.Builder
@@ -60,12 +75,16 @@ func main() {
 		b.WriteString(sc.Text())
 		b.WriteByte(' ')
 	}
-	counts := countWords(b.String())
+	counts := countWords(b.String(), *minCount, *wordLen)
 	ranked := sorted(counts)
 	if *top > 0 && *top < len(ranked) {
 		ranked = ranked[:*top]
 	}
 	for _, p := range ranked {
-		fmt.Printf("%-15s %d\n", p.Word, p.Count)
+		if *csv {
+			fmt.Printf("%s,%d\n", p.Word, p.Count)
+		} else {
+			fmt.Printf("%-15s %d\n", p.Word, p.Count)
+		}
 	}
 }
