@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestCountWords(t *testing.T) {
 	counts := countWords("Go go GO lang Lang go", 1, 0)
@@ -42,5 +45,30 @@ func TestSorted(t *testing.T) {
 	}
 	if ranked[1].Word != "c" || ranked[2].Word != "a" {
 		t.Fatalf("同频应按字母序: %#v", ranked)
+	}
+}
+
+func TestJsonMarshal(t *testing.T) {
+	out, err := jsonMarshal([]struct {
+		W string `json:"word"`
+		C int    `json:"count"`
+	}{{"go", 4}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "\"word\": \"go\"") {
+		t.Fatalf("JSON 应含 word 字段: %s", out)
+	}
+}
+
+func TestCountWordsByLen(t *testing.T) {
+	// 验证按词长度分组的逻辑：go(2)x2、lang(4)x1
+	counts := countWords("go go lang", 1, 0)
+	byLenMap := map[int]int{}
+	for w, c := range counts {
+		byLenMap[len(w)] += c
+	}
+	if byLenMap[2] != 2 || byLenMap[4] != 1 {
+		t.Fatalf("按长度分组不符: %#v", byLenMap)
 	}
 }
